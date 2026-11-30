@@ -26,7 +26,7 @@ if(!TOK)return;
 var T='main h1,main h2,main h3,main p,main small,main blockquote,main .k,main .am,main b,main dt,main dd,main .btn,main figcaption,footer h3,footer p,footer li a,header .lgt b,header .lgt small';
 var L='.cd,.gv,.gl,.up,.st .r,.fp,.tri,.bl,.pt,.stp,.bkd,.sgl,.nbl,.pls',on=false;
 var bar=document.createElement('div');bar.className='xui adm';
-bar.innerHTML='<b>Admin</b><button id="xg">Settings</button><button id="xe">Edit page</button><button id="xs" hidden>Save &amp; publish</button><button id="xf" hidden>Facebook link</button><button id="xp" hidden>M-Pesa payment link</button><button id="xc" hidden>Contact details</button><button id="xn" hidden>Page name</button><button id="xd" hidden>Discard</button><button id="xo">Sign out</button><span id="xm"></span>';
+bar.innerHTML='<b>Admin</b><button id="xg">Settings</button><button id="xe">Edit page</button><button id="xgal">Gallery photos</button><button id="xs" hidden>Save &amp; publish</button><button id="xf" hidden>Facebook link</button><button id="xp" hidden>M-Pesa payment link</button><button id="xc" hidden>Contact details</button><button id="xn" hidden>Page name</button><button id="xd" hidden>Discard</button><button id="xo">Sign out</button><span id="xm"></span>';
 document.body.append(bar);
 var fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.className='xui';document.body.append(fi);var fm=document.createElement('input');fm.type='file';fm.accept='image/*';fm.multiple=true;fm.hidden=true;fm.className='xui';document.body.append(fm);
 var xm=bar.querySelector('#xm'),cur=null;
@@ -41,7 +41,7 @@ function setEdit(v){on=v;document.body.classList.toggle('xon',v);
 document.querySelectorAll(T).forEach(function(e){if(v)e.setAttribute('contenteditable','true');else e.removeAttribute('contenteditable')});
 if(v)deco();else clean();document.querySelectorAll('form .btn,.gate b').forEach(function(e){e.removeAttribute('contenteditable')});
 bar.querySelector('#xe').hidden=v;bar.querySelector('#xs').hidden=!v;bar.querySelector('#xd').hidden=!v;bar.querySelector('#xf').hidden=!v;bar.querySelector('#xp').hidden=!v;bar.querySelector('#xn').hidden=!v;bar.querySelector('#xc').hidden=!v;xm.textContent=v?'Click any text to edit; tap photos to change':''}
-bar.querySelector('#xe').onclick=function(){setEdit(true)};
+bar.querySelector('#xe').onclick=function(){setEdit(true)};bar.querySelector('#xgal').onclick=function(){setEdit(true);var g=document.getElementById('gallery');if(g)g.scrollIntoView({behavior:'smooth'});fm.value='';fm.click()};
 bar.querySelector('#xd').onclick=function(){location.reload()};
 document.addEventListener('input',function(){if(on)dirty()});
 document.addEventListener('click',function(e){
