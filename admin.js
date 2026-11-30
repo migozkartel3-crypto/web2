@@ -1,10 +1,10 @@
 /* Blessed Generation Charity - admin page. Works only for someone who has a GitHub access token for this website's repository. */
 (async function(){
 var B=window.__bgc,CFG=window.BG_ADMIN||{};if(!B)return;var S=B.S,paint=B.paint;
-var API='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/contents/',TOK='';
-try{TOK=localStorage.getItem('bgcGh')||''}catch(e){}
+var API='/api/admin/github/repos/'+CFG.owner+'/'+CFG.repo+'/contents/',TOK='';
+try{TOK=localStorage.getItem('bgcGh')||'';if(TOK!=='session'){localStorage.removeItem('bgcGh');TOK=''}}catch(e){}
 function H(){return {Authorization:'Bearer '+TOK,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
-function friendly(e){var m=String(e&&e.message||e);if(/401/.test(m))return 'Your GitHub token is not valid or has expired. Press Sign out and sign in again.';if(/403|404/.test(m))return 'GitHub refused the change. Check that the token has "Contents: Read and write" for this repository.';if(/409|422/.test(m))return 'The website changed on GitHub since this page opened. Reload the page and try again.';return m}
+function friendly(e){var m=String(e&&e.message||e);if(/401/.test(m))return 'Your admin session has expired. Sign in again.';if(/403|404/.test(m))return 'The server could not update the website repository. Check the private GitHub token setting in Vercel.';if(/409|422/.test(m))return 'The website changed on GitHub since this page opened. Reload the page and try again.';return m}
 function b64(str){var b=new TextEncoder().encode(str),s='',n=32768;for(var i=0;i<b.length;i+=n)s+=String.fromCharCode.apply(null,b.subarray(i,i+n));return btoa(s)}
 async function getSha(path){var r=await fetch(API+path+'?ref='+encodeURIComponent(CFG.branch||'main'),{headers:H()});if(r.status===404)return null;if(!r.ok)throw new Error(r.status+' '+path);return (await r.json()).sha}
 async function putFile(path,content64,msg){var sha=await getSha(path),body={message:msg,content:content64,branch:CFG.branch||'main'};if(sha)body.sha=sha;
@@ -12,13 +12,12 @@ var r=await fetch(API+path,{method:'PUT',headers:Object.assign({'Content-Type':'
 async function uploadImage(key,dataUri){var mt=dataUri.match(/^data:image\/(\w+);base64,(.*)$/);if(!mt)throw new Error('Unsupported photo');var ext=mt[1]==='jpeg'?'jpg':mt[1],bin=atob(mt[2]),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
 var hex='';try{var d=await crypto.subtle.digest('SHA-1',u8);hex=Array.prototype.map.call(new Uint8Array(d),function(x){return ('0'+x.toString(16)).slice(-2)}).join('').slice(0,8)}catch(e){hex=String(Date.now())}
 var path='images/'+key+'-'+hex+'.'+ext;if(!(await getSha(path)))await putFile(path,mt[2],'Add photo '+key);return path}
-function login(msg){return new Promise(function(res){var o=document.createElement('div');o.className='xask';o.innerHTML='<div class="xbox"><h3 style="margin:0 0 6px;font-size:1.2rem">Admin sign in</h3><p>Paste your GitHub access token for this website. It stays on this device only.</p><input type="password" autocomplete="off" placeholder="GitHub access token"><p class="err"></p><div><button type="button" class="xok">Sign in</button><button type="button" class="xno">Cancel</button></div></div>';
-o.querySelector('.err').textContent=msg||'';document.body.append(o);var i=o.querySelector('input');i.focus();function done(v){o.remove();res(v)}o.querySelector('.xok').onclick=function(){done(i.value.trim())};o.querySelector('.xno').onclick=function(){done(null)};i.onkeydown=function(e){if(e.key==='Enter')done(i.value.trim())}})}
+function login(msg){return new Promise(function(res){var o=document.createElement('div');o.className='xask';o.innerHTML='<div class="xbox"><h3 style="margin:0 0 6px;font-size:1.2rem">Admin sign in</h3><p>Sign in with your admin username and password. You can use them on any device.</p><label>Username</label><input class="xu" type="text" autocomplete="username" placeholder="Username"><label>Password</label><input class="xp" type="password" autocomplete="current-password" placeholder="Password"><p class="err"></p><div><button type="button" class="xok">Sign in</button><button type="button" class="xno">Cancel</button></div></div>';o.querySelector('.err').textContent=msg||'';document.body.append(o);var u=o.querySelector('.xu'),p=o.querySelector('.xp'),er=o.querySelector('.err');u.focus();async function submit(){er.textContent='Signing in…';try{var r=await fetch('/api/admin/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u.value.trim(),password:p.value})});var j={};try{j=await r.json()}catch(e){}if(!r.ok){er.textContent=j.error||'Sign-in failed. Check your username and password.';p.value='';p.focus();return}o.remove();res('session')}catch(e){er.textContent='Could not reach sign-in. Check your connection and try again.'}}o.querySelector('.xok').onclick=submit;o.querySelector('.xno').onclick=function(){o.remove();res(null)};p.onkeydown=function(e){if(e.key==='Enter')submit()};u.onkeydown=function(e){if(e.key==='Enter')p.focus()}})}
 if(!CFG.owner||/YOUR-/.test(CFG.owner+CFG.repo)){alert('Admin is not set up yet: open config.js and put your GitHub username and repository name.');return}
 var err='';
 for(var tries=0;tries<3;tries++){
  if(!TOK){var t=await login(err);if(!t)return;TOK=t}
- var r=await fetch('https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo,{headers:H()});
+ var r=await fetch('/api/admin/github/repos/'+CFG.owner+'/'+CFG.repo,{headers:H(),credentials:'same-origin'});
  if(r.ok){var j=await r.json();if(j.permissions&&j.permissions.push===false){err='This token can read but not change the website. Create one with "Contents: Read and write".';TOK='';continue}try{localStorage.setItem('bgcGh',TOK)}catch(e){}err='';break}
  err=r.status===401?'That token was not accepted.':'GitHub could not open the repository ('+r.status+'). Check config.js and the token.';TOK=''
 }
@@ -127,6 +126,6 @@ xm.textContent='Saving…';await putFile(CFG.path||'index.html',b64('<!DOCTYPE h
 setEdit(false);xm.textContent='Saved. It can take 1-2 minutes to show on the live website.'
 }catch(e){xm.textContent='Could not save: '+friendly(e);setEdit(true)}};
 
-bar.querySelector('#xo').onclick=function(){try{localStorage.removeItem('bgcGh')}catch(e){}location.href=location.pathname};
+bar.querySelector('#xo').onclick=async function(){try{localStorage.removeItem('bgcGh');await fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'})}catch(e){}location.href=location.pathname};
 
 })();
