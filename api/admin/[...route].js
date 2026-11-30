@@ -58,7 +58,9 @@ function sameSecret(a, b) {
 function ipKey(req) { return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim(); }
 
 module.exports = async function handler(req, res) {
-  const path = Array.isArray(req.query.route) ? req.query.route : String(req.query.route || '').split('/').filter(Boolean);
+  // Parse the actual URL path. On Vercel's catch-all API function, the generated query key is not consistently populated for static projects.
+  const pathname = new URL(String(req.url || '/'), 'https://vercel.invalid').pathname;
+  const path = pathname.replace(/^\/api\/admin\/?/, '').split('/').filter(Boolean);
   res.setHeader('Cache-Control', 'no-store');
   if (!secretReady()) return json(res, 503, { error: 'Admin sign-in is not configured in Vercel yet.' });
 
