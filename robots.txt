@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.js
+Disallow: /config.js
+
+Sitemap: https://YOUR-DOMAIN/sitemap.xml
